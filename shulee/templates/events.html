@@ -269,7 +269,7 @@
                     <div class="events-manager__panel">
                         <h2 id="events-manager-title">{% if editing_event %}Edit event{% else %}Add an event{% endif %}</h2>
                         <p>Enter the event details. Published events become visible to active student accounts.</p>
-                        <form class="calendar-form" method="post" action="{% if editing_event %}{% url 'edit_school_event' editing_event.id %}{% else %}{% url 'manage_events' %}{% endif %}">
+                        <form class="calendar-form" method="post" action="{% if editing_event %}{% url 'edit_school_event' editing_event.slug %}{% else %}{% url 'manage_events' %}{% endif %}">
                             {% csrf_token %}
                             {% for field in event_form %}
                                 {% if field.name == 'is_published' %}
@@ -297,8 +297,8 @@
                                         <h3>{{ event.title }}<span class="events-manager__status{% if not event.is_published %} events-manager__status--draft{% endif %}">{% if event.is_published %}Published{% else %}Draft{% endif %}</span></h3>
                                         <p>{{ event.starts_at|date:"D, j M Y · H:i" }}{% if event.location %} · {{ event.location }}{% endif %}</p>
                                         <div class="events-manager__actions">
-                                            <a href="{% url 'edit_school_event' event.id %}">Edit</a>
-                                            <form method="post" action="{% url 'delete_school_event' event.id %}" onsubmit="return confirm('Remove this event from the school calendar?');">
+                                            <a href="{% url 'edit_school_event' event.slug %}">Edit</a>
+                                            <form method="post" action="{% url 'delete_school_event' event.slug %}" onsubmit="return confirm('Remove this event from the school calendar?');">
                                                 {% csrf_token %}
                                                 <button type="submit">Delete</button>
                                             </form>

@@ -25,7 +25,7 @@
                         <td>{{ class.academic_year.name }}</td>
                         <td>{{ class.active_student_count }}</td>
                         <td>
-                            <form method="post" action="{% url 'submit_class_results' class.id %}" class="d-flex flex-wrap gap-2">
+                            <form method="post" action="{% url 'submit_class_results' class.slug %}" class="d-flex flex-wrap gap-2">
                                 {% csrf_token %}
                                 <select class="form-select form-select-sm" name="term" aria-label="Term to submit for {{ class.name }}" required>
                                     {% for term_value, term_label in terms %}<option value="{{ term_value }}">{{ term_label }}</option>{% endfor %}
@@ -38,7 +38,7 @@
                                 {% endif %}
                             {% endfor %}
                         </td>
-                        <td class="text-end text-nowrap"><a href="{% url 'class_teacher_attendance' class.id %}" class="btn btn-sm btn-outline-primary me-1"><i class="fas fa-user-check me-1"></i>Mark today</a><a href="{% url 'class_teacher_weekly_attendance' class.id %}" class="btn btn-sm btn-outline-secondary me-1"><i class="fas fa-calendar-week me-1"></i>Weekly register</a><a href="{% url 'view_class_results' class.id %}" class="btn btn-sm btn-primary"><i class="fas fa-chart-line me-1"></i>View results</a></td>
+                        <td class="text-end text-nowrap"><a href="{% url 'class_teacher_attendance' class.slug %}" class="btn btn-sm btn-outline-primary me-1"><i class="fas fa-user-check me-1"></i>Mark today</a><a href="{% url 'class_teacher_weekly_attendance' class.slug %}" class="btn btn-sm btn-outline-secondary me-1"><i class="fas fa-calendar-week me-1"></i>Weekly register</a><a href="{% url 'view_class_results' class.slug %}" class="btn btn-sm btn-primary"><i class="fas fa-chart-line me-1"></i>View results</a></td>
                     </tr>
                 {% empty %}
                     <tr><td colspan="5" class="text-center text-muted py-5">{% if current_year %}No classes are assigned to you as class teacher for this year.{% else %}The school has not selected a current academic year yet.{% endif %}</td></tr>

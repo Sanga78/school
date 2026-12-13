@@ -26,6 +26,7 @@ from django.conf import settings
 from xhtml2pdf import pisa
 from datetime import datetime
 from .services import notify
+from .url_slugs import record_lookup
 
 from .models import (
     next_admission_number,
@@ -97,7 +98,7 @@ def add_teacher(request):
 @login_required
 @user_passes_test(is_admin)
 def assign_subjects(request, teacher_id):
-    teacher = get_object_or_404(Staff, id=teacher_id)
+    teacher = get_object_or_404(Staff, **record_lookup(teacher_id))
     
     if request.method == 'POST':
         form = StaffSubjectAssignmentForm(request.POST, staff=teacher)
@@ -107,7 +108,7 @@ def assign_subjects(request, teacher_id):
             assignment.save()
             form.save_m2m()  # Save the many-to-many relationship for classes
             messages.success(request, 'Subject assignment added successfully!')
-            return redirect('teacher_subjects', teacher_id=teacher.id)
+            return redirect('teacher_subjects', teacher_id=teacher.slug)
     else:
         form = StaffSubjectAssignmentForm(staff=teacher)
     
@@ -123,7 +124,7 @@ def assign_subjects(request, teacher_id):
 @login_required
 @user_passes_test(is_admin)
 def teacher_subjects(request, teacher_id):
-    teacher = get_object_or_404(Staff, id=teacher_id)
+    teacher = get_object_or_404(Staff, **record_lookup(teacher_id))
     assignments = teacher.staffsubjectassignment_set.select_related(
         'subject', 'academic_year',
     ).prefetch_related('classes')
@@ -158,8 +159,8 @@ def assign_class_teachers(request):
 @user_passes_test(is_admin)
 @require_POST
 def remove_subject_assignment(request, assignment_id):
-    assignment = get_object_or_404(StaffSubjectAssignment, id=assignment_id)
-    teacher_id = assignment.staff.id
+    assignment = get_object_or_404(StaffSubjectAssignment, **record_lookup(assignment_id))
+    teacher_id = assignment.staff.slug
     assignment.delete()
     messages.success(request, 'Subject assignment removed successfully!')
     return redirect('teacher_subjects', teacher_id=teacher_id)
@@ -182,7 +183,7 @@ def manage_classes(request):
 @login_required
 @user_passes_test(is_admin)
 def edit_class(request, class_id):
-    class_obj = get_object_or_404(StudentClass, id=class_id)
+    class_obj = get_object_or_404(StudentClass, **record_lookup(class_id))
     if request.method == 'POST':
         form = ClassForm(request.POST, instance=class_obj)
         if form.is_valid():
@@ -273,7 +274,7 @@ def manage_attendance(request):
 @login_required
 @user_passes_test(is_admin)
 def view_attendance(request, attendance_id):
-    attendance = get_object_or_404(Attendance, id=attendance_id)
+    attendance = get_object_or_404(Attendance, **record_lookup(attendance_id))
     reports = AttendanceReport.objects.filter(attendance=attendance).select_related('student', 'student__user')
     
     context = {
@@ -303,7 +304,7 @@ def manage_leaves(request):
 @login_required
 @user_passes_test(is_admin)
 def respond_leave(request, leave_id):
-    leave = get_object_or_404(LeaveRequest, id=leave_id)
+    leave = get_object_or_404(LeaveRequest, **record_lookup(leave_id))
     
     if request.method == 'POST':
         form = LeaveResponseForm(request.POST, instance=leave)
@@ -343,7 +344,7 @@ def manage_feedback(request):
 @login_required
 @user_passes_test(is_admin)
 def respond_feedback(request, feedback_id):
-    feedback = get_object_or_404(Feedback, id=feedback_id)
+    feedback = get_object_or_404(Feedback, **record_lookup(feedback_id))
     
     if request.method == 'POST':
         feedback.reply = request.POST.get('reply', '').strip()
@@ -417,7 +418,7 @@ def manage_students(request):
 def view_student(request, student_id):
     student = get_object_or_404(
         Student.objects.select_related('user', 'current_class', 'academic_year'),
-        id=student_id,
+        **record_lookup(student_id),
     )
     return render(request, 'admin/view_student.html', {'student': student})
 
@@ -444,7 +445,7 @@ def add_student(request):
 @login_required
 @user_passes_test(is_admin)
 def edit_student(request, student_id):
-    student = get_object_or_404(Student, id=student_id)
+    student = get_object_or_404(Student, **record_lookup(student_id))
     if request.method == 'POST':
         form = StudentForm(request.POST, request.FILES, instance=student)
         if form.is_valid():
@@ -466,11 +467,12 @@ def edit_student(request, student_id):
 @login_required
 @user_passes_test(is_admin)
 def delete_student(request, student_id):
-    student = get_object_or_404(Student, id=student_id)
+    student = get_object_or_404(Student, **record_lookup(student_id))
     if request.method == 'POST':
         try:
             user = student.user
             admission_number = user.username
+            deleted_student_id = student.pk
             student.delete()
             user.delete()
             messages.success(request, 'Student deleted successfully!')
@@ -479,7 +481,7 @@ def delete_student(request, student_id):
                 details=f'Deleted student: {user.get_full_name()} ({admission_number})',
                 user=request.user,
                 affected_model='Student',
-                object_id=student_id
+                object_id=deleted_student_id
             )
         except Exception as e:
             messages.error(request, f'Error deleting student: {str(e)}')
@@ -494,7 +496,7 @@ def delete_student(request, student_id):
 @user_passes_test(is_admin)
 @require_POST
 def activate_student(request, student_id):
-    student = get_object_or_404(Student, id=student_id)
+    student = get_object_or_404(Student, **record_lookup(student_id))
     student.active = True
     student.save()
     messages.success(request, 'Student activated successfully!')
@@ -504,7 +506,7 @@ def activate_student(request, student_id):
 @user_passes_test(is_admin)
 @require_POST
 def deactivate_student(request, student_id):
-    student = get_object_or_404(Student, id=student_id)
+    student = get_object_or_404(Student, **record_lookup(student_id))
     student.active = False
     student.save()
     messages.success(request, 'Student deactivated successfully!')
@@ -541,7 +543,7 @@ def review_student_application(request, application_id):
     with transaction.atomic():
         application = get_object_or_404(
             StudentApplication.objects.select_for_update().select_related('student'),
-            pk=application_id,
+            **record_lookup(application_id),
         )
         if application.status in {'APPROVED', 'REJECTED'}:
             messages.error(request, 'This application has already received a final decision.')
@@ -616,12 +618,28 @@ def review_results(request):
         'academic_year',
         'submitted_by__user',
     ).prefetch_related('class_obj__subject_assignments__subject')
+    review_items = [
+        {
+            'publication': publication,
+            'results': SubjectResult.objects.filter(
+                student__current_class=publication.class_obj,
+                student__academic_year=publication.academic_year,
+                student__active=True,
+                academic_year=publication.academic_year,
+                term=publication.term,
+            ).select_related('student__user', 'subject').order_by(
+                'student__user__last_name', 'student__user__first_name', 'subject__name',
+            ),
+        }
+        for publication in publications
+    ]
     result_notifications = Notification.objects.filter(
         title__icontains='results',
         recipients=request.user,
     ).select_related('sender').order_by('-created_at')[:20]
     return render(request, 'admin/review_results.html', {
         'publications': publications,
+        'review_items': review_items,
         'result_notifications': result_notifications,
     })
 
@@ -642,8 +660,8 @@ def review_result_publication(request, publication_id):
                 'academic_year',
                 'submitted_by__user',
             ),
-            pk=publication_id,
             status='SUBMITTED',
+            **record_lookup(publication_id),
         )
         students = list(Student.objects.filter(
             current_class=publication.class_obj,
@@ -742,8 +760,8 @@ def decide_cash_payment(request, approval_id):
     with transaction.atomic():
         approval = get_object_or_404(
             CashPaymentApproval.objects.select_for_update().select_related('student'),
-            pk=approval_id,
             status='PENDING',
+            **record_lookup(approval_id),
         )
         student = Student.objects.select_for_update().get(pk=approval.student_id)
         review_note = request.POST.get('review_note', '').strip()[:255]
@@ -1075,7 +1093,7 @@ def manage_academic_years(request):
 @login_required
 @user_passes_test(is_admin)
 def edit_bursar(request, bursar_id):
-    bursar = get_object_or_404(Bursar, id=bursar_id)
+    bursar = get_object_or_404(Bursar, **record_lookup(bursar_id))
     if request.method == 'POST':
         form = EditBursarForm(request.POST, request.FILES, instance=bursar.user)
         if form.is_valid():
@@ -1090,7 +1108,7 @@ def edit_bursar(request, bursar_id):
 @user_passes_test(is_admin)
 @require_POST
 def deactivate_bursar(request, bursar_id):
-    bursar = get_object_or_404(Bursar, id=bursar_id)
+    bursar = get_object_or_404(Bursar, **record_lookup(bursar_id))
     user = bursar.user
     user.is_active = not user.is_active
     user.save(update_fields=['is_active'])
@@ -1102,7 +1120,7 @@ def deactivate_bursar(request, bursar_id):
 @login_required
 @user_passes_test(is_admin)
 def edit_teacher(request, teacher_id):
-    teacher = get_object_or_404(Staff, id=teacher_id)
+    teacher = get_object_or_404(Staff, **record_lookup(teacher_id))
     if request.method == 'POST':
         form = StaffForm(request.POST, request.FILES, instance=teacher.user)
         if form.is_valid():
@@ -1123,7 +1141,7 @@ def edit_teacher(request, teacher_id):
 @user_passes_test(is_admin)
 @require_POST
 def delete_teacher(request, teacher_id):
-    teacher = get_object_or_404(Staff, id=teacher_id)
+    teacher = get_object_or_404(Staff, **record_lookup(teacher_id))
     teacher.user.delete()
     messages.success(request, 'Teacher deleted successfully!')
     return redirect('manage_teachers')

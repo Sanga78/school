@@ -30,6 +30,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from .forms import ClassEventForm, ResultUploadForm, TeacherProfileForm
 from .services import admins, notify
+from .url_slugs import record_lookup
 
 
 def teacher_required(view_func):
@@ -119,7 +120,7 @@ def staff_feedback_save(request):
         feedback = Feedback.objects.create(user=request.user, message=feedback_message[:5000])
         notify(admins(), 'New feedback from a teacher',
                f'{request.user.get_full_name() or request.user.username} sent feedback to the administration.',
-               sender=request.user, link=reverse('respond_feedback', args=[feedback.pk]))
+               sender=request.user, link=reverse('respond_feedback', args=[feedback.slug]))
         messages.success(request, 'Your feedback was sent to the administration.')
     return redirect('staff_feedback')
 
@@ -191,15 +192,15 @@ def upload_results(request, class_id, subject_id):
         raise PermissionDenied
     assignment = get_object_or_404(
         staff.staffsubjectassignment_set.select_related('subject'),
-        subject_id=subject_id,
         academic_year=current_year,
-        classes__id=class_id,
         classes__academic_year=current_year,
+        **record_lookup(subject_id, 'subject__'),
+        **record_lookup(class_id, 'classes__'),
     )
     class_obj = get_object_or_404(
         StudentClass,
-        pk=class_id,
         academic_year=current_year,
+        **record_lookup(class_id),
     )
     students = Student.objects.filter(
         current_class=class_obj,
@@ -321,8 +322,8 @@ def upload_results(request, class_id, subject_id):
                     messages.success(request, 'Student results saved as a draft. They are not visible to students.')
                 return redirect(
                     'upload_results',
-                    class_id=class_obj.id,
-                    subject_id=assignment.subject_id,
+                    class_id=class_obj.slug,
+                    subject_id=assignment.subject.slug,
                 )
     else:
         form = ResultUploadForm()
@@ -347,9 +348,9 @@ def submit_class_results(request, class_id):
         raise PermissionDenied
     class_obj = get_object_or_404(
         StudentClass,
-        pk=class_id,
         class_teacher=staff,
         academic_year=current_year,
+        **record_lookup(class_id),
     )
     term = request.POST.get('term')
     if term not in dict(SubjectResult.TERM_CHOICES):
@@ -477,7 +478,7 @@ def class_teacher_events(request, class_id):
     if current_year is None:
         raise PermissionDenied
     class_obj = get_object_or_404(
-        StudentClass, pk=class_id, class_teacher=staff, academic_year=current_year,
+        StudentClass, class_teacher=staff, academic_year=current_year, **record_lookup(class_id),
     )
     if request.method == 'POST':
         form = ClassEventForm(request.POST, class_obj=class_obj)
@@ -487,7 +488,7 @@ def class_teacher_events(request, class_id):
             form.instance = event
             form.save()
             messages.success(request, 'Event sent to the selected students.')
-            return redirect('class_teacher_events', class_id=class_obj.pk)
+            return redirect('class_teacher_events', class_id=class_obj.slug)
     else:
         form = ClassEventForm(class_obj=class_obj)
     events = SchoolEvent.objects.filter(audience_class=class_obj).prefetch_related(
@@ -505,12 +506,15 @@ def class_teacher_events(request, class_id):
 def class_teacher_delete_event(request, class_id, event_id):
     staff = get_object_or_404(Staff, user=request.user)
     event = get_object_or_404(
-        SchoolEvent, pk=event_id, audience_class_id=class_id,
+        SchoolEvent,
         audience_class__class_teacher=staff,
+        **record_lookup(event_id),
+        **record_lookup(class_id, 'audience_class__'),
     )
+    class_slug = event.audience_class.slug
     event.delete()
     messages.success(request, 'Event removed.')
-    return redirect('class_teacher_events', class_id=class_id)
+    return redirect('class_teacher_events', class_id=class_slug)
 
 
 @teacher_required
@@ -520,7 +524,7 @@ def class_teacher_attendance(request, class_id):
     if current_year is None:
         raise PermissionDenied
     class_obj = get_object_or_404(
-        StudentClass, pk=class_id, class_teacher=staff, academic_year=current_year,
+        StudentClass, class_teacher=staff, academic_year=current_year, **record_lookup(class_id),
     )
     source = request.POST if request.method == 'POST' else request.GET
     attendance_date = parse_date(source.get('date') or '') or timezone.localdate()
@@ -540,7 +544,7 @@ def class_teacher_attendance(request, class_id):
                 ).first()
                 if attendance is not None:
                     messages.error(request, 'The register for this date has already been marked and cannot be marked again.')
-                    return redirect(f"{reverse('class_teacher_attendance', args=[class_obj.pk])}?date={attendance_date.isoformat()}")
+                    return redirect(f"{reverse('class_teacher_attendance', args=[class_obj.slug])}?date={attendance_date.isoformat()}")
                 if attendance is None:
                     attendance = Attendance.objects.create(
                         subject=None, class_obj=class_obj, attendance_date=attendance_date,
@@ -558,7 +562,7 @@ def class_teacher_attendance(request, class_id):
                         },
                     )
             messages.success(request, f'Attendance for {class_obj.name} on {attendance_date:%d %b %Y} saved.')
-            return redirect(f"{reverse('class_teacher_attendance', args=[class_obj.pk])}?date={attendance_date.isoformat()}")
+            return redirect(f"{reverse('class_teacher_attendance', args=[class_obj.slug])}?date={attendance_date.isoformat()}")
 
     existing = {
         report.student_id: report
@@ -585,7 +589,7 @@ def class_teacher_weekly_attendance(request, class_id):
     if current_year is None:
         raise PermissionDenied
     class_obj = get_object_or_404(
-        StudentClass, pk=class_id, class_teacher=staff, academic_year=current_year,
+        StudentClass, class_teacher=staff, academic_year=current_year, **record_lookup(class_id),
     )
     register = Attendance.objects.filter(
         subject__isnull=True, class_obj=class_obj, academic_year=current_year,
@@ -657,9 +661,9 @@ def view_class_results(request, class_id):
         raise PermissionDenied
     class_obj = get_object_or_404(
         StudentClass,
-        pk=class_id,
         class_teacher=staff,
         academic_year=current_year,
+        **record_lookup(class_id),
     )
     students = Student.objects.filter(
         current_class=class_obj,

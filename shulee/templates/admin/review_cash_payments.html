@@ -19,7 +19,7 @@
                             <td>Ksh {{ approval.amount|floatformat:2 }}</td><td>{{ approval.payment_date|date:"d M Y" }}</td>
                             <td>{{ approval.transaction_code|default:"-" }}</td><td>{{ approval.recorded_by.user.get_full_name|default:approval.recorded_by.user.username }}</td><td>{{ approval.notes|default:"-" }}</td>
                             <td>
-                                <form method="post" action="{% url 'decide_cash_payment' approval.id %}">
+                                <form method="post" action="{% url 'decide_cash_payment' approval.slug %}">
                                     {% csrf_token %}
                                     <input type="text" name="review_note" maxlength="255" class="form-control form-control-sm mb-2" placeholder="Optional note">
                                     <button class="btn btn-sm btn-success" type="submit" name="decision" value="approve">Approve</button>

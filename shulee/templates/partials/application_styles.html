@@ -1,0 +1,35 @@
+<style>
+  .application-page { --white: #fff; background: #f7fafc; color: #233744; padding-bottom: 4rem; }
+  .application-page .page-hero { position: relative; overflow: hidden; background: #6b0f1a; color: #fff; padding: 4rem 1.5rem; }
+  .application-page .hero-inner { max-width: 1140px; margin: auto; }
+  .application-page .hero-text { max-width: 760px; }
+  .application-page .hero-breadcrumb { display: flex; flex-wrap: wrap; gap: .6rem; margin-bottom: 1.5rem; }
+  .application-page .hero-breadcrumb a { color: #d3ebf8; }
+  .application-page .hero-badges { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .application-page .hero-badge { border: 1px solid rgba(255,255,255,.35); border-radius: 999px; padding: .3rem .8rem; font-size: .85rem; }
+  .application-page .app-layout { max-width: 1140px; margin-inline: auto; padding: 0 1.5rem; display: grid; grid-template-columns: minmax(0, 2fr) minmax(240px, 1fr); gap: 1.5rem; align-items: start; }
+  .application-page .form-card, .application-page .info-card { background: #fff; border: 1px solid #d7e8f2; border-radius: 14px; box-shadow: 0 4px 18px rgba(23,62,88,.07); }
+  .application-page .form-card { padding: 1.5rem; }
+  .application-page .section-head-top { display: flex; gap: .8rem; align-items: start; }
+  .application-page .section-icon { font-size: 1.5rem; }
+  .application-page .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+  .application-page .field-group { display: flex; flex-direction: column; gap: .3rem; min-width: 0; }
+  .application-page .field-group input, .application-page .field-group select { width: 100%; padding: .65rem; border: 1px solid #b8cbd7; border-radius: 7px; background: #fff; }
+  .application-page .field-group label { font-weight: 600; }
+  .application-page .span2 { grid-column: 1 / -1; }
+  .application-page .req, .application-page .field-error { color: #a42532; }
+  .application-page .field-error:not(.show) { display: none; }
+  .application-page .form-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; margin-top: 1.5rem; }
+  .application-page .btn-submit { background: #6b0f1a; color: #fff; }
+  .application-page .btn-submit:hover { background: #8b1a28; color: #fff; }
+  .application-page .btn-prev { border: 1px solid #b8cbd7; }
+  .application-page .info-card { overflow: hidden; margin-bottom: 1rem; }
+  .application-page .info-card-head { background: #173e58; color: #fff; padding: .8rem 1rem; font-weight: 700; }
+  .application-page .info-card-body { padding: 1rem; }
+  .application-page .req-list { padding-left: 1.2rem; margin-bottom: 0; }
+  .application-page .contact-row { display: block; margin-bottom: .5rem; }
+  @media (max-width: 767px) {
+    .application-page .app-layout, .application-page .form-grid { grid-template-columns: 1fr; }
+    .application-page .span2 { grid-column: auto; }
+  }
+</style>

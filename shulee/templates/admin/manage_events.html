@@ -1,0 +1,49 @@
+{% extends 'admin/base.html' %}
+{% block title %}School calendar{% endblock %}
+{% block extra_css %}
+    .calendar-form__input { width: 100%; padding: .5rem .75rem; border: 1px solid #d8e5dc; border-radius: 8px; }
+    .calendar-form__checkbox { width: 1rem; height: 1rem; }
+{% endblock %}
+{% block content %}
+<h1 class="h2 mb-4">{% if editing_event %}Edit school event{% else %}Manage school events{% endif %}</h1>
+<div class="row g-4">
+    <div class="col-lg-5">
+        <section class="card">
+            <div class="card-header"><h2 class="h5 mb-0">{% if editing_event %}Edit event{% else %}Add an event{% endif %}</h2></div>
+            <div class="card-body">
+                <form method="post" action="{% if editing_event %}{% url 'edit_school_event' editing_event.slug %}{% else %}{% url 'manage_events' %}{% endif %}">
+                    {% csrf_token %}
+                    {{ event_form.non_field_errors }}
+                    {% for field in event_form %}
+                    <div class="mb-3">
+                        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {{ field }}
+                        {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+                        {% for error in field.errors %}<div class="text-danger">{{ error }}</div>{% endfor %}
+                    </div>
+                    {% endfor %}
+                    <button class="btn btn-primary" type="submit">{% if editing_event %}Save changes{% else %}Add event{% endif %}</button>
+                    {% if editing_event %}<a class="btn btn-outline-secondary" href="{% url 'manage_events' %}">Cancel</a>{% endif %}
+                </form>
+            </div>
+        </section>
+    </div>
+    <div class="col-lg-7">
+        <section class="card">
+            <div class="card-header"><h2 class="h5 mb-0">Calendar entries</h2></div>
+            <div class="card-body">
+                {% for event in managed_events %}
+                <article class="border-bottom py-3">
+                    <h3 class="h6">{{ event.title }} <span class="badge {% if event.is_published %}text-bg-success{% else %}text-bg-secondary{% endif %}">{% if event.is_published %}Published{% else %}Draft{% endif %}</span></h3>
+                    <p class="mb-2">{{ event.starts_at|date:"d M Y, H:i" }}{% if event.location %} &middot; {{ event.location }}{% endif %}</p>
+                    <a class="btn btn-sm btn-outline-primary" href="{% url 'edit_school_event' event.slug %}">Edit</a>
+                    <form class="d-inline" method="post" action="{% url 'delete_school_event' event.slug %}">
+                        {% csrf_token %}<button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
+                    </form>
+                </article>
+                {% empty %}<p class="text-muted mb-0">No events have been added.</p>{% endfor %}
+            </div>
+        </section>
+    </div>
+</div>
+{% endblock %}

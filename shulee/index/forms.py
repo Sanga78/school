@@ -531,7 +531,7 @@ class SystemSettingsForm(forms.ModelForm):
         model = SchoolProfile
         fields = [
             'school_name', 'logo', 'address', 'contact_email', 'contact_phone', 'website',
-            'applications_open',
+            'applications_open', 'junior_primary_uniform', 'uniform_description',
             'term_1_start', 'term_1_end', 'term_2_start', 'term_2_end', 'term_3_start', 'term_3_end',
         ]
         widgets = {
@@ -542,6 +542,8 @@ class SystemSettingsForm(forms.ModelForm):
             'contact_phone': forms.TextInput(attrs={'class': 'form-control'}),
             'website': forms.URLInput(attrs={'class': 'form-control'}),
             'applications_open': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+            'junior_primary_uniform': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
+            'uniform_description': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
             **{
                 f'term_{n}_{edge}': forms.DateInput(
                     attrs={'type': 'date', 'class': 'form-control'}, format='%Y-%m-%d',
@@ -555,7 +557,16 @@ class SystemSettingsForm(forms.ModelForm):
             'contact_email': 'Contact email',
             'contact_phone': 'Contact phone',
             'applications_open': 'Accept online applications',
+            'junior_primary_uniform': 'Junior primary uniform',
+            'uniform_description': 'Existing school uniform information',
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.is_bound:
+            for name in ('junior_primary_uniform', 'uniform_description'):
+                if self.add_prefix(name) not in self.data:
+                    self.fields[name].disabled = True
 
     def clean_logo(self):
         logo = self.cleaned_data.get('logo')

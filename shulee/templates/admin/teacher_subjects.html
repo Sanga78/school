@@ -1,0 +1,48 @@
+{% extends 'admin/base.html' %}
+{% block title %}Teacher Subjects{% endblock %}
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h2>Subject Assignments</h2>
+            <p class="text-muted mb-0">{{ teacher.user.get_full_name|default:teacher.user.username }}</p>
+        </div>
+        <a class="btn btn-primary" href="{% url 'assign_subjects' teacher.slug %}">
+            <i class="fas fa-plus me-2" aria-hidden="true"></i>Manage assignments
+        </a>
+    </div>
+
+    <div class="card">
+        <div class="card-body table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col">Subject</th>
+                        <th scope="col">Academic year</th>
+                        <th scope="col">Classes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for assignment in assignments %}
+                        <tr>
+                            <td>{{ assignment.subject.name }}</td>
+                            <td>{{ assignment.academic_year.name }}</td>
+                            <td>
+                                {% for class in assignment.classes.all %}
+                                    <span class="badge text-bg-secondary">{{ class.name }}</span>
+                                {% empty %}
+                                    <span class="text-muted">All classes</span>
+                                {% endfor %}
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="3" class="text-center text-muted py-4">No subject assignments yet.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

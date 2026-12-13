@@ -5,5 +5,5 @@ class IndexConfig(AppConfig):
     default_auto_field = 'django.db.models.BigAutoField'
     name = 'index'
 
-    def ready(self):
-        from . import signals  # noqa: F401
+    # def ready(self):
+    #     from . import signals  # noqa: F401

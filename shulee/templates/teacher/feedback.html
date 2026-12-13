@@ -1,0 +1,30 @@
+{% extends 'teacher/base.html' %}
+{% block title %}Contact administration{% endblock %}
+{% block content %}
+<h1 class="h2 mb-4">Contact administration</h1>
+<div class="row g-4">
+    <div class="col-lg-5">
+        <section class="card"><div class="card-body">
+            <h2 class="h5">Send a message</h2>
+            <form method="post" action="{% url 'staff_feedback_save' %}">
+                {% csrf_token %}
+                <label class="form-label" for="feedback-msg">Message</label>
+                <textarea class="form-control mb-3" id="feedback-msg" name="feedback_msg" rows="6" maxlength="5000" required></textarea>
+                <button class="btn btn-primary" type="submit">Send message</button>
+            </form>
+        </div></section>
+    </div>
+    <div class="col-lg-7">
+        <section class="card"><div class="card-body">
+            <h2 class="h5">My messages</h2>
+            {% for item in feedback_data %}
+            <article class="border-bottom py-3">
+                <p class="small text-muted mb-1">{{ item.created_at|date:"d M Y, H:i" }}</p>
+                <p>{{ item.message|linebreaksbr }}</p>
+                {% if item.reply %}<div class="alert alert-light border mb-0"><strong>Administration reply</strong><br>{{ item.reply|linebreaksbr }}</div>{% else %}<span class="badge text-bg-warning">Awaiting a reply</span>{% endif %}
+            </article>
+            {% empty %}<p class="text-muted mb-0">Messages you send will appear here.</p>{% endfor %}
+        </div></section>
+    </div>
+</div>
+{% endblock %}

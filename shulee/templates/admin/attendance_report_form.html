@@ -1,0 +1,43 @@
+{% extends 'admin/base.html' %}
+{% block title %}Attendance Report{% endblock %}
+{% block content %}
+<div class="container-fluid">
+    <div class="mb-4">
+        <h2>Attendance Report</h2>
+        <p class="text-muted mb-0">Choose a date range and optionally limit the report to one class.</p>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            <form method="post">
+                {% csrf_token %}
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label" for="start-date">Start date</label>
+                        <input class="form-control" id="start-date" name="start_date" type="date" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="end-date">End date</label>
+                        <input class="form-control" id="end-date" name="end_date" type="date" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="class-id">Class</label>
+                        <select class="form-select" id="class-id" name="class_id">
+                            <option value="">All classes</option>
+                            {% for class in classes %}
+                                <option value="{{ class.pk }}">{{ class.name }}{% if class.academic_year %} ({{ class.academic_year.name }}){% endif %}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <button class="btn btn-primary" type="submit">
+                        <i class="fas fa-file-pdf me-2" aria-hidden="true"></i>Generate PDF
+                    </button>
+                    <a class="btn btn-outline-secondary ms-2" href="{% url 'generate_reports' %}">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

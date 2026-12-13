@@ -1,0 +1,32 @@
+{% extends 'admin/base.html' %}
+{% block title %}Review results{% endblock %}
+{% block content %}
+<h1 class="h2 mb-4">Review results</h1>
+{% for item in review_items %}
+{% with publication=item.publication %}
+<section class="card mb-3">
+    <div class="card-body">
+        <h2 class="h5">{{ publication.class_obj.name }} &middot; {{ publication.get_term_display }} &middot; {{ publication.academic_year.name }}</h2>
+        <p>Submitted by {{ publication.submitted_by.user.get_full_name|default:publication.submitted_by.user.username }} on {{ publication.submitted_at|date:"d M Y, H:i" }}</p>
+        <div class="table-responsive"><table class="table">
+            <thead><tr><th>Student</th><th>Subject</th><th>Exam</th><th>Assignment</th><th>Total</th></tr></thead>
+            <tbody>{% for result in item.results %}<tr><td>{{ result.student.user.get_full_name|default:result.student.user.username }}</td><td>{{ result.subject.name }}</td><td>{{ result.exam_score }}</td><td>{{ result.assignment_score }}</td><td>{{ result.total_score }}</td></tr>{% empty %}<tr><td colspan="5">No results are available for this submission.</td></tr>{% endfor %}</tbody>
+        </table></div>
+        <form method="post" action="{% url 'review_result_publication' publication.slug %}">
+            {% csrf_token %}
+            <label class="form-label" for="review-note-{{ publication.slug }}">Review note</label>
+            <textarea class="form-control mb-2" id="review-note-{{ publication.slug }}" name="review_note" maxlength="255" rows="2"></textarea>
+            <button class="btn btn-success" name="decision" value="approve" type="submit">Approve and publish</button>
+            <button class="btn btn-outline-danger" name="decision" value="reject" type="submit">Return for correction</button>
+        </form>
+    </div>
+</section>
+{% endwith %}
+{% empty %}<p>No results are awaiting review.</p>{% endfor %}
+{% if result_notifications %}
+<section class="card mt-4"><div class="card-body">
+    <h2 class="h5">Recent result notifications</h2>
+    <ul class="mb-0">{% for note in result_notifications %}<li>{{ note.title }} &mdash; {{ note.created_at|date:"d M Y, H:i" }}</li>{% endfor %}</ul>
+</div></section>
+{% endif %}
+{% endblock %}

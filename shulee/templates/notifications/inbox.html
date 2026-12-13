@@ -1,0 +1,31 @@
+{% extends base_template %}
+
+{% block title %}Notifications | AIC Laboret Girls Boarding Primary School{% endblock %}
+
+{% block content %}
+<main class="container py-4">
+    <div class="d-flex align-items-center justify-content-between gap-3 mb-4">
+        <h1 class="h3 mb-0">Notifications</h1>
+        <form method="post" action="{% url 'mark_notifications_read' %}">
+            {% csrf_token %}
+            <button class="btn btn-outline-secondary" type="submit">Mark all as read</button>
+        </form>
+    </div>
+
+    <section aria-label="Notification list">
+        {% for notification in notifications %}
+            <article class="border-bottom py-3{% if not notification.is_read %} fw-semibold{% endif %}">
+                <h2 class="h5 mb-1">
+                    <a href="{% url 'open_notification' notification.slug %}">{{ notification.title }}</a>
+                </h2>
+                <p class="mb-1">{{ notification.message }}</p>
+                <time class="small text-muted" datetime="{{ notification.created_at|date:'c' }}">
+                    {{ notification.created_at|date:'M j, Y H:i' }}
+                </time>
+            </article>
+        {% empty %}
+            <p class="text-muted">No notifications.</p>
+        {% endfor %}
+    </section>
+</main>
+{% endblock %}

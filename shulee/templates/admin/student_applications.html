@@ -48,7 +48,7 @@
             </div>
 
             {% if application.status == 'PENDING' or application.status == 'INTERVIEW' %}
-            <form class="row g-2 align-items-end border-top mt-3 pt-3" method="post" action="{% url 'review_student_application' application.pk %}">
+            <form class="row g-2 align-items-end border-top mt-3 pt-3" method="post" action="{% url 'review_student_application' application.slug %}">
                 {% csrf_token %}
                 <div class="col-md-3">
                     <label class="form-label" for="action-{{ application.pk }}">Action</label>

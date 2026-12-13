@@ -6,9 +6,21 @@ from django.dispatch import receiver
 from django.utils import timezone
 from django.core.validators import MinValueValidator, MaxValueValidator
 from django.contrib.auth import get_user_model
+from uuid import uuid4
 from .validators import validate_kenyan_birth_certificate, validate_admission_number
 
 FIRST_ADMISSION_NUMBER = 1001
+
+
+def new_url_slug():
+    return f's{uuid4().hex}'
+
+
+class SluggedModel(models.Model):
+    slug = models.SlugField(max_length=33, unique=True, default=new_url_slug, editable=False)
+
+    class Meta:
+        abstract = True
 
 # Ensure CustomUser is defined before any models that reference it via a direct ForeignKey
 # or OneToOneField. Using get_user_model() helps prevent circular imports in some cases,
@@ -89,7 +101,7 @@ class AcademicYear(models.Model):
         return self.name
 
 
-class Subject(models.Model):
+class Subject(SluggedModel):
     name = models.CharField(max_length=100)
     code = models.CharField(max_length=20, unique=True)
     description = models.TextField(blank=True)
@@ -101,7 +113,7 @@ class Subject(models.Model):
     def __str__(self):
         return f"{self.name} ({self.code})"
 
-class Staff(models.Model):
+class Staff(SluggedModel):
     user = models.OneToOneField(CustomUser, on_delete=models.CASCADE, related_name='staff_profile')
     subjects = models.ManyToManyField(Subject, through='StaffSubjectAssignment', blank=True) # Added blank=True
     qualification = models.CharField(max_length=100, blank=True)
@@ -136,7 +148,7 @@ class Staff(models.Model):
     def __str__(self):
         return self.user.get_full_name() if self.user.get_full_name() else self.user.username
 
-class Bursar(models.Model):
+class Bursar(SluggedModel):
     user = models.OneToOneField(CustomUser, on_delete=models.CASCADE, related_name='bursar_profile')
     qualification = models.CharField(max_length=100, blank=True)
     date_of_joining = models.DateField(default=timezone.now)
@@ -154,7 +166,7 @@ class Bursar(models.Model):
     def __str__(self):
         return self.user.get_full_name() if self.user.get_full_name() else self.user.username
 
-class StaffSubjectAssignment(models.Model):
+class StaffSubjectAssignment(SluggedModel):
     staff = models.ForeignKey(Staff, on_delete=models.CASCADE)
     subject = models.ForeignKey(Subject, on_delete=models.CASCADE)
     # Using 'StudentClass' instead of 'Class'
@@ -171,7 +183,7 @@ class StaffSubjectAssignment(models.Model):
         return f"{self.staff} teaches {self.subject} in {self.academic_year} to {class_names if class_names else 'no specific classes'}"
 
 
-class Student(models.Model):
+class Student(SluggedModel):
     GENDER_CHOICES = (
         ('M', 'Male'),
         ('F', 'Female'),
@@ -331,7 +343,7 @@ class Student(models.Model):
         return transaction
 
 
-class StudentApplication(models.Model):
+class StudentApplication(SluggedModel):
     STATUS_CHOICES = (
         ('PENDING', 'Pending review'),
         ('INTERVIEW', 'Interview scheduled'),
@@ -366,7 +378,7 @@ class StudentApplication(models.Model):
             self.confirmation_id = f"CONF{year}{random_part}"
         super().save(*args, **kwargs)
     
-class StudentClass(models.Model): # Renamed from 'Class' to 'StudentClass' to avoid conflict with Python's 'class' keyword
+class StudentClass(SluggedModel): # Renamed from 'Class' to 'StudentClass' to avoid conflict with Python's 'class' keyword
     name = models.CharField(max_length=50)
     # Use a string reference 'Staff' as Staff is defined later.
     # It's better to use get_user_model() for user-related foreign keys when possible,
@@ -438,7 +450,7 @@ class SubjectResultSubmission(models.Model):
         return f'{self.subject} results for {self.class_obj} ({self.term})'
 
 
-class ResultPublication(models.Model):
+class ResultPublication(SluggedModel):
     STATUS_CHOICES = (
         ('SUBMITTED', 'Awaiting headteacher review'),
         ('APPROVED', 'Published to students'),
@@ -482,7 +494,7 @@ class ResultPublication(models.Model):
     def __str__(self):
         return f'{self.class_obj} results ({self.term}, {self.get_status_display()})'
 
-class Attendance(models.Model):
+class Attendance(SluggedModel):
     # A null subject marks the daily class register taken by the class teacher.
     subject = models.ForeignKey(Subject, on_delete=models.CASCADE, related_name='attendances', null=True, blank=True)
     class_obj = models.ForeignKey('StudentClass', on_delete=models.CASCADE, related_name='attendances') # Renamed to StudentClass
@@ -523,7 +535,7 @@ class AttendanceReport(models.Model):
     def __str__(self):
         return f"{self.student} - {self.get_status_display()} ({self.attendance.attendance_date})"
 
-class LeaveRequest(models.Model):
+class LeaveRequest(SluggedModel):
     STATUS_CHOICES = (
         (0, 'Pending Approval'),
         (1, 'Approved'),
@@ -565,7 +577,7 @@ class LeaveRequest(models.Model):
     def __str__(self):
         return f"{self.applicant} - {self.leave_type} ({self.get_status_display()})"
 
-class Feedback(models.Model):
+class Feedback(SluggedModel):
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='feedback') # Using User model
     message = models.TextField()
     reply = models.TextField(blank=True)
@@ -581,7 +593,7 @@ class Feedback(models.Model):
         return f"Feedback from {self.user.get_full_name() or self.user.username}"
 
 
-class Notification(models.Model):
+class Notification(SluggedModel):
     PRIORITY_CHOICES = [
         ('LOW', 'Low'),
         ('MEDIUM', 'Medium'),
@@ -638,7 +650,7 @@ class Notification(models.Model):
     # which is problematic for multiple recipients. It should be on NotificationReadStatus.
     # Removed the method from here.
 
-class SchoolEvent(models.Model):
+class SchoolEvent(SluggedModel):
     title = models.CharField(max_length=200)
     description = models.TextField()
     starts_at = models.DateTimeField()
@@ -737,7 +749,7 @@ class FeeStructure(models.Model):
     def __str__(self):
         return f"{self.name} - {self.class_obj} ({self.academic_year}) - Ksh{self.amount}"
 
-class FeePayment(models.Model):
+class FeePayment(SluggedModel):
     PAYMENT_METHODS = (
         ('MPESA', 'M-Pesa'),
         ('CASH', 'Cash'),
@@ -799,7 +811,7 @@ class MpesaPayment(models.Model):
         return f"M-Pesa {self.amount} for {self.student} ({self.get_status_display()})"
 
 
-class CashPaymentApproval(models.Model):
+class CashPaymentApproval(SluggedModel):
     STATUS_CHOICES = (
         ('PENDING', 'Pending headteacher approval'),
         ('APPROVED', 'Approved'),
@@ -849,7 +861,7 @@ class CashPaymentApproval(models.Model):
         return f"Cash payment {self.amount} for {self.student} ({self.get_status_display()})"
 
 
-class Expense(models.Model):
+class Expense(SluggedModel):
     CATEGORIES = (
         ('SALARY', 'Staff Salaries'),
         ('FOOD', 'Food Supplies'),
@@ -928,6 +940,10 @@ class SchoolProfile(models.Model):
     school_name = models.CharField(max_length=150, default='AIC Laboret Girls Primary School')
     school_code = models.CharField(max_length=50, blank=True)
     uniform_description = models.TextField(blank=True)
+    junior_primary_uniform = models.TextField(
+        blank=True,
+        default='Sky-blue sweater and maroon dress or shorts.',
+    )
     logo = models.ImageField(upload_to='school/', blank=True, null=True)
     address = models.TextField(blank=True)
     contact_email = models.EmailField(blank=True)
@@ -952,7 +968,7 @@ class SchoolProfile(models.Model):
         return self.school_name
 
 
-class UniformItem(models.Model):
+class UniformItem(SluggedModel):
     name = models.CharField(max_length=100)
     description = models.TextField(blank=True)
     image = models.ImageField(upload_to='uniform/', blank=True, null=True)
@@ -991,7 +1007,7 @@ class FoodRequirement(models.Model):
         return f"{self.get_item_display()} {self.quantity_kg}kg - {self.class_obj}"
 
 
-class FoodContribution(models.Model):
+class FoodContribution(SluggedModel):
     METHOD_CHOICES = (
         ('IN_KIND', 'Food stuff brought'),
         ('CASH', 'Cash equivalent paid'),
@@ -1048,7 +1064,7 @@ class GovernmentGrant(models.Model):
         return f"{self.get_source_display()} Ksh{self.amount} on {self.date}"
 
 
-class Payslip(models.Model):
+class Payslip(SluggedModel):
     STATUS_CHOICES = (
         ('GENERATED', 'Generated'),
         ('PAID', 'Paid'),

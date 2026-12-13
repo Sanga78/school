@@ -53,10 +53,10 @@
                     </div>
                     {% if card.marked_today %}<p class="small text-muted mb-3">{{ card.present_today }} present · {{ card.absent_today }} absent</p>{% else %}<p class="small text-muted mb-3">Today's register has not been taken yet.</p>{% endif %}
                     <div class="d-flex flex-wrap gap-2">
-                        <a href="{% url 'class_teacher_attendance' card.class.id %}" class="btn btn-sm btn-primary"><i class="fas fa-user-check me-1"></i>{% if card.marked_today %}View today's register{% else %}Mark attendance{% endif %}</a>
-                        <a href="{% url 'class_teacher_weekly_attendance' card.class.id %}" class="btn btn-sm btn-outline-secondary"><i class="fas fa-calendar-week me-1"></i>Weekly register</a>
-                        <a href="{% url 'class_teacher_events' card.class.id %}" class="btn btn-sm btn-outline-info"><i class="fas fa-bullhorn me-1"></i>Events</a>
-                        <a href="{% url 'view_class_results' card.class.id %}" class="btn btn-sm btn-outline-primary"><i class="fas fa-chart-line me-1"></i>Results</a>
+                        <a href="{% url 'class_teacher_attendance' card.class.slug %}" class="btn btn-sm btn-primary"><i class="fas fa-user-check me-1"></i>{% if card.marked_today %}View today's register{% else %}Mark attendance{% endif %}</a>
+                        <a href="{% url 'class_teacher_weekly_attendance' card.class.slug %}" class="btn btn-sm btn-outline-secondary"><i class="fas fa-calendar-week me-1"></i>Weekly register</a>
+                        <a href="{% url 'class_teacher_events' card.class.slug %}" class="btn btn-sm btn-outline-info"><i class="fas fa-bullhorn me-1"></i>Events</a>
+                        <a href="{% url 'view_class_results' card.class.slug %}" class="btn btn-sm btn-outline-primary"><i class="fas fa-chart-line me-1"></i>Results</a>
                     </div>
                 </div>
             </article>
@@ -88,7 +88,7 @@
                         <td>{{ assignment.academic_year.name }}</td>
                         <td class="text-end">
                             {% for class in assignment.classes.all %}
-                                <a href="{% url 'upload_results' class.id assignment.subject.id %}" class="btn btn-sm btn-outline-primary mb-1">Enter results · {{ class.name }}</a>
+                                <a href="{% url 'upload_results' class.slug assignment.subject.slug %}" class="btn btn-sm btn-outline-primary mb-1">Enter results · {{ class.name }}</a>
                             {% empty %}
                                 <span class="text-muted small">No class actions</span>
                             {% endfor %}

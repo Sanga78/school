@@ -1,0 +1,33 @@
+{% extends 'bursar/base.html' %}
+{% block title %}Expenses{% endblock %}
+{% block content %}
+<h1 class="h2 mb-4">Expense management</h1>
+<div class="row g-4">
+    <div class="col-lg-4">
+        <section class="card"><div class="card-body">
+            <h2 class="h5">Record expense</h2>
+            <form method="post">
+                {% csrf_token %}
+                {{ form.non_field_errors }}
+                {% for field in form %}
+                <div class="mb-3">
+                    <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% for error in field.errors %}<div class="text-danger">{{ error }}</div>{% endfor %}
+                </div>
+                {% endfor %}
+                <button class="btn btn-primary" type="submit">Record expense</button>
+            </form>
+        </div></section>
+    </div>
+    <div class="col-lg-8">
+        <section class="card"><div class="card-body">
+            <h2 class="h5">Expenses &middot; Ksh {{ total_expenses }}</h2>
+            <div class="table-responsive"><table class="table">
+                <thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Receipt</th><th>Amount</th></tr></thead>
+                <tbody>{% for expense in expenses %}<tr><td>{{ expense.date|date:"d M Y" }}</td><td>{{ expense.get_category_display }}</td><td>{{ expense.description }}</td><td>{{ expense.receipt_number|default:"-" }}</td><td>Ksh {{ expense.amount }}</td></tr>{% empty %}<tr><td colspan="5">No expenses recorded.</td></tr>{% endfor %}</tbody>
+            </table></div>
+        </div></section>
+    </div>
+</div>
+{% endblock %}

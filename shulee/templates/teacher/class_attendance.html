@@ -1,0 +1,38 @@
+{% extends 'teacher/base.html' %}
+{% block title %}{{ class_obj.name }} attendance{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <h1 class="h2 mb-0">{{ class_obj.name }} attendance</h1>
+    <a class="btn btn-outline-primary" href="{% url 'class_teacher_weekly_attendance' class_obj.slug %}">Weekly register</a>
+</div>
+<form class="d-flex flex-wrap align-items-end gap-2 mb-3" method="get">
+    <div><label class="form-label" for="register-date">Date</label><input class="form-control" id="register-date" type="date" name="date" value="{{ attendance_date|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}"></div>
+    <button class="btn btn-outline-primary" type="submit">View date</button>
+</form>
+{% if recorded %}<div class="alert alert-info">Attendance has already been recorded for this date.</div>{% endif %}
+<form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="date" value="{{ attendance_date|date:'Y-m-d' }}">
+    <div class="card"><div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead><tr><th>Student</th><th>Status</th><th>Remarks</th></tr></thead>
+            <tbody>
+                {% for row in rows %}
+                <tr>
+                    <td>{{ row.student.user.get_full_name|default:row.student.user.username }} <small class="text-muted">{{ row.student.user.username }}</small></td>
+                    <td>
+                        <label class="visually-hidden" for="status-{{ row.student.pk }}">Status for {{ row.student.user.username }}</label>
+                        <select class="form-select" id="status-{{ row.student.pk }}" name="status_{{ row.student.pk }}" required {% if recorded %}disabled{% endif %}>
+                            <option value="">Select status</option>
+                            {% for value, label in status_choices %}<option value="{{ value }}" {% if row.report.status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+                        </select>
+                    </td>
+                    <td><label class="visually-hidden" for="remarks-{{ row.student.pk }}">Remarks for {{ row.student.user.username }}</label><input class="form-control" id="remarks-{{ row.student.pk }}" name="remarks_{{ row.student.pk }}" maxlength="100" value="{{ row.report.remarks|default:'' }}" {% if recorded %}disabled{% endif %}></td>
+                </tr>
+                {% empty %}<tr><td colspan="3" class="text-muted">No active students are in this class.</td></tr>{% endfor %}
+            </tbody>
+        </table>
+    </div></div>
+    {% if not recorded and rows %}<button class="btn btn-primary mt-3" type="submit">Save attendance</button>{% endif %}
+</form>
+{% endblock %}

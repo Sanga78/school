@@ -1,0 +1,20 @@
+{% extends 'teacher/base.html' %}
+{% block title %}{{ class_obj.name }} weekly attendance{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div><h1 class="h2 mb-1">{{ class_obj.name }} weekly register</h1><p class="mb-0">{{ week_start|date:"d M Y" }} &ndash; {{ week_end|date:"d M Y" }}</p></div>
+    <div>
+        <a class="btn btn-outline-primary" href="{% url 'class_teacher_attendance' class_obj.slug %}">Daily register</a>
+        <a class="btn btn-primary" href="?week={{ week_start|date:'Y-m-d' }}&amp;print=1" target="_blank" rel="noopener">Print</a>
+    </div>
+</div>
+<form method="get" class="d-flex flex-wrap align-items-end gap-2 mb-3">
+    <div><label class="form-label" for="week">Select a date in the week</label><input class="form-control" id="week" type="date" name="week" value="{{ week_start|date:'Y-m-d' }}"></div>
+    <button class="btn btn-outline-primary" type="submit">Show week</button>
+</form>
+<div class="card"><div class="card-body">{% include 'teacher/_attendance_table.html' %}</div></div>
+{% if weeks %}
+<h2 class="h5 mt-4">Recorded weeks</h2>
+<ul>{% for week in weeks %}<li><a href="?week={{ week.start|date:'Y-m-d' }}">{{ week.start|date:"d M Y" }} &ndash; {{ week.end|date:"d M Y" }}</a> ({{ week.days_recorded }} recorded days)</li>{% endfor %}</ul>
+{% endif %}
+{% endblock %}

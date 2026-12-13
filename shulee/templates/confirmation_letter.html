@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% block title %}Application confirmation{% endblock %}
+{% block content %}
+<main class="container py-5">
+    <section class="card mx-auto shadow-sm" style="max-width: 720px">
+        <div class="card-body p-4 p-md-5">
+            <p class="text-uppercase small fw-bold">AIC Laboret Girls Boarding Primary School</p>
+            <h1 class="h2">Application received</h1>
+            <p>Thank you. The school has received your application for review. This confirmation is not an offer of admission.</p>
+            <dl class="row">
+                <dt class="col-sm-5">Confirmation ID</dt><dd class="col-sm-7">{{ application.confirmation_id }}</dd>
+                <dt class="col-sm-5">Applicant</dt><dd class="col-sm-7">{{ student.user.get_full_name|default:student.user.username }}</dd>
+                <dt class="col-sm-5">Class applied for</dt><dd class="col-sm-7">{{ student.current_class.name|default:"Not specified" }}</dd>
+                <dt class="col-sm-5">Academic year</dt><dd class="col-sm-7">{{ student.academic_year.name|default:"Not specified" }}</dd>
+                <dt class="col-sm-5">Submitted</dt><dd class="col-sm-7">{{ application.submitted_at|date:"d M Y, H:i" }}</dd>
+                <dt class="col-sm-5">Status</dt><dd class="col-sm-7">{{ application.get_status_display }}</dd>
+            </dl>
+            <p>Keep your confirmation ID and contact the school if you need help with your application.</p>
+            <button type="button" class="btn btn-primary" onclick="window.print()">Print confirmation</button>
+            <a class="btn btn-outline-primary" href="{% url 'contact' %}">Contact school</a>
+        </div>
+    </section>
+</main>
+{% endblock %}

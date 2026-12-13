@@ -1,0 +1,6 @@
+{% if request.user.is_authenticated %}
+<a href="{% url 'notifications' %}" class="nav-link" aria-label="Notifications">
+    <i class="fas fa-bell" aria-hidden="true"></i>
+    {% if unread_notification_count %}<span class="badge bg-danger">{{ unread_notification_count }}</span>{% endif %}
+</a>
+{% endif %}

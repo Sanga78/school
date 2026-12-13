@@ -1,0 +1,37 @@
+{% extends 'teacher/base.html' %}
+{% block title %}Leave requests{% endblock %}
+{% block content %}
+<h1 class="h2 mb-4">Leave requests</h1>
+<div class="row g-4">
+    <div class="col-lg-5">
+        <section class="card"><div class="card-body">
+            <h2 class="h5">Request leave</h2>
+            <form method="post" action="{% url 'staff_apply_leave_save' %}">
+                {% csrf_token %}
+                <div class="mb-3"><label class="form-label" for="leave-type">Leave type</label><select class="form-select" id="leave-type" name="leave_type" required><option value="">Select type</option>{% for value, label in leave_types %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></div>
+                <div class="row g-2 mb-3">
+                    <div class="col-sm-6"><label class="form-label" for="leave-start">Start date</label><input class="form-control" id="leave-start" type="date" name="start_date" required></div>
+                    <div class="col-sm-6"><label class="form-label" for="leave-end">End date</label><input class="form-control" id="leave-end" type="date" name="end_date" required></div>
+                </div>
+                <div class="mb-3"><label class="form-label" for="leave-reason">Reason</label><textarea class="form-control" id="leave-reason" name="reason" rows="3" required></textarea></div>
+                <div class="mb-3"><label class="form-label" for="cover-teacher">Cover teacher</label><select class="form-select" id="cover-teacher" name="cover_teacher"><option value="">None</option>{% for colleague in colleagues %}<option value="{{ colleague.pk }}">{{ colleague.user.get_full_name|default:colleague.user.username }}</option>{% endfor %}</select></div>
+                <div class="mb-3"><label class="form-label" for="handover-notes">Handover notes</label><textarea class="form-control" id="handover-notes" name="handover_notes" rows="3" maxlength="2000"></textarea></div>
+                <button class="btn btn-primary" type="submit">Submit request</button>
+            </form>
+        </div></section>
+    </div>
+    <div class="col-lg-7">
+        <section class="card"><div class="card-body">
+            <h2 class="h5">My requests</h2>
+            {% for leave in leave_data %}
+            <article class="border-bottom py-3">
+                <h3 class="h6">{{ leave.get_leave_type_display }} &middot; {{ leave.get_status_display }}</h3>
+                <p class="mb-1">{{ leave.start_date|date:"d M Y" }} &ndash; {{ leave.end_date|date:"d M Y" }}</p>
+                <p class="mb-1">{{ leave.reason|linebreaksbr }}</p>
+                {% if leave.review_notes %}<p class="mb-0"><strong>Response:</strong> {{ leave.review_notes|linebreaksbr }}</p>{% endif %}
+            </article>
+            {% empty %}<p class="text-muted mb-0">You have not submitted any leave requests.</p>{% endfor %}
+        </div></section>
+    </div>
+</div>
+{% endblock %}

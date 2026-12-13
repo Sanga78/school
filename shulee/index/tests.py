@@ -11,7 +11,7 @@ from django.contrib.auth import get_user_model
 from django.core import mail
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.template.loader import render_to_string
-from django.test import TestCase, override_settings
+from django.test import TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 from PIL import Image
@@ -71,6 +71,15 @@ class SchoolCalendarTests(TestCase):
             created_by=self.headteacher,
         )
 
+    def test_event_slug_and_legacy_id_respect_calendar_permissions(self):
+        slug_url = reverse('edit_school_event', args=[self.event.slug])
+        legacy_url = reverse('edit_school_event', args=[self.event.pk])
+        self.client.force_login(self.headteacher)
+        self.assertContains(self.client.get(slug_url), 'Edit school event')
+        self.assertEqual(self.client.get(legacy_url).status_code, 200)
+        self.client.force_login(self.student_user)
+        self.assertEqual(self.client.get(slug_url).status_code, 403)
+
     def test_published_events_are_visible_to_active_registered_students(self):
         self.client.force_login(self.student_user)
 
@@ -99,7 +108,7 @@ class SchoolCalendarTests(TestCase):
             p.current_class = klass
             p.academic_year = year
             p.save()
-        url = reverse('class_teacher_events', args=[klass.pk])
+        url = reverse('class_teacher_events', args=[klass.slug])
         payload = {
             'title': 'Parents Evening', 'description': 'Parents meet', 'starts_at': '2099-01-01T10:00',
             'location': 'Hall', 'send_to': 'selected', 'recipients': [other.student_profile.pk],
@@ -374,6 +383,17 @@ class SignupSecurityTests(TestCase):
         response = self.client.post(reverse('submit_application'), data)
         self.assertEqual(response.status_code, 302)
         self.assertTrue(User.objects.filter(username__startswith='APP').exists())
+
+    def test_application_confirmation_redirect_uses_slug_and_old_link_still_works(self):
+        response = self.client.post(reverse('submit_application'), self.student_signup_data())
+        application = StudentApplication.objects.get()
+        slug_url = reverse('application_confirmation', args=[application.slug])
+        self.assertEqual(response['Location'], slug_url)
+        self.assertContains(self.client.get(slug_url), application.confirmation_id)
+        self.assertContains(
+            self.client.get(reverse('application_confirmation', args=[application.pk])),
+            application.confirmation_id,
+        )
 
     def test_student_signup_rejects_non_image_upload_without_saving_file_or_user(self):
         with TemporaryDirectory() as media_root:
@@ -712,7 +732,7 @@ class BursarAccountingTests(TestCase):
     def test_bursar_payment_uses_student_class_fee_structure_and_updates_balance(self):
         self.client.force_login(self.bursar_user)
 
-        response = self.client.post(reverse('record_payment', args=[self.student.pk]), {
+        response = self.client.post(reverse('record_payment', args=[self.student.slug]), {
             'amount': '2500.00',
             'payment_date': '2026-01-15',
             'payment_method': 'BANK',
@@ -755,12 +775,13 @@ class BursarAccountingTests(TestCase):
         review_response = self.client.get(reverse('review_cash_payments'))
         self.assertEqual(review_response.status_code, 200)
         self.assertContains(review_response, 'CASH-001')
+        self.assertContains(review_response, reverse('decide_cash_payment', args=[approval.slug]))
         dashboard_response = self.client.get(reverse('admin_dashboard'))
         self.assertEqual(dashboard_response.status_code, 200)
         self.assertEqual(dashboard_response.context['stats']['pending_cash_payments'], 1)
         self.assertContains(dashboard_response, 'Cash fee approvals')
 
-        response = self.client.post(reverse('decide_cash_payment', args=[approval.pk]), {
+        response = self.client.post(reverse('decide_cash_payment', args=[approval.slug]), {
             'decision': 'approve',
             'review_note': 'Receipt checked',
         })
@@ -1289,17 +1310,37 @@ class TeacherPortalTests(TestCase):
         )
         self.assignment.classes.add(self.class_obj)
 
+    def test_slug_urls_for_assigned_class_and_subject_preserve_permissions(self):
+        self.client.force_login(self.teacher)
+        upload = reverse('upload_results', args=[self.class_obj.slug, self.subject.slug])
+        legacy = reverse('upload_results', args=[self.class_obj.pk, self.subject.pk])
+        self.assertContains(self.client.get(reverse('teacher_dashboard')), upload)
+        self.assertEqual(self.client.get(upload).status_code, 200)
+        self.assertEqual(self.client.get(legacy).status_code, 200)
+
+        attendance = reverse('class_teacher_attendance', args=[self.class_obj.slug])
+        response = self.client.post(attendance, {'date': timezone.localdate().isoformat()})
+        self.assertTrue(response['Location'].startswith(attendance))
+
+        self.client.force_login(self.other_teacher)
+        self.assertEqual(self.client.get(upload).status_code, 404)
+        self.assertEqual(self.client.get(attendance).status_code, 404)
+
     def test_class_teacher_records_attendance_once_per_day(self):
         profile = self.student_user.student_profile
         self.client.force_login(self.teacher)
         url = reverse('class_teacher_attendance', args=[self.class_obj.pk])
         today = timezone.localdate().isoformat()
 
-        self.assertContains(self.client.get(url), 'portal-student')
+        register = self.client.get(url)
+        self.assertContains(register, 'portal-student')
+        self.assertContains(register, f'name="status_{profile.pk}"')
+        self.assertContains(register, 'Save attendance')
         self.client.post(url, {'date': today, f'status_{profile.pk}': 'L'})
         report = AttendanceReport.objects.get(student=profile)
         self.assertEqual(report.status, 'L')
         self.assertIsNone(report.attendance.subject)
+        self.assertNotContains(self.client.get(url), 'Save attendance')
 
         self.client.post(url, {'date': today, f'status_{profile.pk}': 'P'})
         self.assertEqual(Attendance.objects.filter(subject__isnull=True).count(), 1)
@@ -1365,7 +1406,7 @@ class TeacherPortalTests(TestCase):
 
     def test_teacher_can_upload_only_for_assigned_classes_and_valid_scores(self):
         self.client.force_login(self.teacher)
-        upload_url = reverse('upload_results', args=[self.class_obj.pk, self.subject.pk])
+        upload_url = reverse('upload_results', args=[self.class_obj.slug, self.subject.slug])
 
         invalid_response = self.client.post(upload_url, {
             'term': 'TERM_1',
@@ -1432,7 +1473,7 @@ class TeacherPortalTests(TestCase):
             user_type=1,
         )
         self.client.force_login(self.teacher)
-        upload_url = reverse('upload_results', args=[self.class_obj.pk, self.subject.pk])
+        upload_url = reverse('upload_results', args=[self.class_obj.slug, self.subject.slug])
 
         response = self.client.post(upload_url, {
             'term': 'TERM_1',
@@ -1514,6 +1555,10 @@ class TeacherPortalTests(TestCase):
         self.assertEqual(publication.status, 'SUBMITTED')
 
         self.client.force_login(headteacher)
+        review_page = self.client.get(reverse('review_results'))
+        self.assertContains(review_page, 'English')
+        self.assertContains(review_page, '82.00')
+        self.assertContains(review_page, reverse('review_result_publication', args=[publication.slug]))
         self.client.post(review_url, {'decision': 'approve', 'review_note': ''})
         publication.refresh_from_db()
         self.assertEqual(publication.status, 'APPROVED')
@@ -1667,6 +1712,42 @@ class AdminManagementTests(TestCase):
             code='MATH6',
         )
 
+    def test_student_slug_links_and_legacy_links_respect_access(self):
+        student = self.student_user.student_profile
+        slug_url = reverse('view_student', args=[student.slug])
+        old_url = reverse('view_student', args=[student.pk])
+        self.client.force_login(self.admin)
+        self.assertContains(self.client.get(reverse('manage_students')), slug_url)
+        self.assertEqual(self.client.get(slug_url).status_code, 200)
+        self.assertEqual(self.client.get(old_url).status_code, 200)
+        self.assertEqual(self.client.get(reverse('view_student', args=['0' * 20 + str(student.pk)])).status_code, 200)
+        self.assertEqual(self.client.get(reverse('view_student', args=['unknown-slug'])).status_code, 404)
+        self.assertEqual(self.client.get(reverse('view_student', args=['9' * 40])).status_code, 404)
+
+        self.client.force_login(self.student_user)
+        self.assertNotEqual(self.client.get(slug_url).status_code, 200)
+
+    def test_notification_slug_cannot_be_opened_by_another_user(self):
+        notification = Notification.objects.create(title='Private', message='Message', sender=self.admin)
+        notification.recipients.add(self.admin)
+        url = reverse('open_notification', args=[notification.slug])
+        self.client.force_login(self.student_user)
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.client.force_login(self.admin)
+        self.assertContains(self.client.get(reverse('notifications')), url)
+        self.assertRedirects(self.client.get(url), reverse('notifications'))
+
+    def test_deleting_student_by_slug_records_numeric_audit_id(self):
+        from .models import SystemLog
+
+        student = self.student_user.student_profile
+        student_id = student.pk
+        self.client.force_login(self.admin)
+        response = self.client.post(reverse('delete_student', args=[student.slug]))
+        self.assertRedirects(response, reverse('manage_students'))
+        self.assertFalse(Student.objects.filter(pk=student_id).exists())
+        self.assertTrue(SystemLog.objects.filter(affected_model='Student', object_id=student_id).exists())
+
     def test_admin_pages_and_report_forms_render(self):
         self.client.force_login(self.admin)
         routes = (
@@ -1779,6 +1860,27 @@ class AdminManagementTests(TestCase):
         self.assertEqual(profile.term_2_start, date(2026, 5, 4))
         self.assertTrue(profile.applications_open)
 
+    def test_uniform_settings_update_public_information_without_losing_existing_description(self):
+        profile = SchoolProfile.get()
+        profile.uniform_description = 'Junior secondary uniform remains unchanged.'
+        profile.save()
+        self.assertContains(self.client.get(reverse('home')), 'Sky-blue sweater and maroon dress or shorts.')
+
+        self.client.force_login(self.admin)
+        self.assertContains(self.client.get(reverse('settings')), 'Junior primary uniform')
+        response = self.client.post(reverse('settings'), {
+            'school_name': profile.school_name,
+            'junior_primary_uniform': 'Blue sweater and maroon dress.',
+            'applications_open': 'on',
+        })
+        self.assertRedirects(response, reverse('settings'))
+        profile.refresh_from_db()
+        self.assertEqual(profile.junior_primary_uniform, 'Blue sweater and maroon dress.')
+        self.assertEqual(profile.uniform_description, 'Junior secondary uniform remains unchanged.')
+        page = self.client.get(reverse('home'))
+        self.assertContains(page, 'Blue sweater and maroon dress.')
+        self.assertContains(page, 'Junior secondary uniform remains unchanged.')
+
     def test_notification_inbox_marks_read_and_blocks_external_redirects(self):
         from .services import notify
         note = notify([self.admin], 'Hello', 'Body', link='https://evil.example/x')
@@ -1837,7 +1939,7 @@ class AdminManagementTests(TestCase):
         teacher_list = self.client.get(reverse('manage_teachers'))
         self.assertContains(
             teacher_list,
-            reverse('teacher_subjects', args=[self.teacher_user.staff_profile.pk]),
+            reverse('teacher_subjects', args=[self.teacher_user.staff_profile.slug]),
         )
         self.assertContains(teacher_list, 'Manage subjects')
 
@@ -1862,7 +1964,7 @@ class AdminManagementTests(TestCase):
         )
         self.assertRedirects(
             response,
-            reverse('teacher_subjects', args=[self.teacher_user.staff_profile.pk]),
+            reverse('teacher_subjects', args=[self.teacher_user.staff_profile.slug]),
         )
         self.assertEqual(list(assignment.classes.all()), [self.student_class])
 
@@ -1925,3 +2027,29 @@ class AdminManagementTests(TestCase):
                 self.client.force_login(user)
             response = self.client.get(reverse('admin_home'))
             self.assertEqual(response.status_code, 302)
+
+
+class RecordSlugMigrationTests(TransactionTestCase):
+    def test_existing_records_receive_distinct_stable_slugs(self):
+        from django.db import connection
+        from django.db.migrations.executor import MigrationExecutor
+
+        executor = MigrationExecutor(connection)
+        executor.migrate([('index', '0016_schoolprofile_junior_primary_uniform')])
+        old_apps = executor.loader.project_state([('index', '0016_schoolprofile_junior_primary_uniform')]).apps
+        old_subject = old_apps.get_model('index', 'Subject')
+        first = old_subject.objects.create(name='Migration one', code='MIG-ONE')
+        second = old_subject.objects.create(name='Migration two', code='MIG-TWO')
+        try:
+            executor = MigrationExecutor(connection)
+            executor.migrate([('index', '0017_record_slugs')])
+            new_apps = executor.loader.project_state([('index', '0017_record_slugs')]).apps
+            new_subject = new_apps.get_model('index', 'Subject')
+            first_slug = new_subject.objects.get(pk=first.pk).slug
+            second_slug = new_subject.objects.get(pk=second.pk).slug
+            self.assertRegex(first_slug, r'^s[0-9a-f]{32}$')
+            self.assertRegex(second_slug, r'^s[0-9a-f]{32}$')
+            self.assertNotEqual(first_slug, second_slug)
+            self.assertEqual(new_subject.objects.get(pk=first.pk).name, 'Migration one')
+        finally:
+            MigrationExecutor(connection).migrate([('index', '0017_record_slugs')])

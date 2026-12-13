@@ -52,6 +52,7 @@ from .forms import (
     SchoolEventForm,
     StudentSignupForm,
 )
+from .url_slugs import record_lookup
 def _portal_base_template(user):
     return {
         1: 'admin/base.html',
@@ -75,7 +76,7 @@ def notifications(request):
 
 @login_required
 def open_notification(request, notification_id):
-    notification = get_object_or_404(Notification, pk=notification_id, recipients=request.user)
+    notification = get_object_or_404(Notification, recipients=request.user, **record_lookup(notification_id))
     NotificationReadStatus.objects.get_or_create(notification=notification, user=request.user)
     if notification.link and url_has_allowed_host_and_scheme(notification.link, allowed_hosts={request.get_host()}):
         return redirect(notification.link)
@@ -189,7 +190,7 @@ def manage_events(request):
 @login_required
 def edit_school_event(request, event_id):
     _require_calendar_admin(request)
-    event = get_object_or_404(SchoolEvent, pk=event_id)
+    event = get_object_or_404(SchoolEvent, **record_lookup(event_id))
     if request.method == 'POST':
         form = SchoolEventForm(request.POST, instance=event)
         if form.is_valid():
@@ -215,7 +216,7 @@ def edit_school_event(request, event_id):
 @require_POST
 def delete_school_event(request, event_id):
     _require_calendar_admin(request)
-    event = get_object_or_404(SchoolEvent, pk=event_id)
+    event = get_object_or_404(SchoolEvent, **record_lookup(event_id))
     event.delete()
     messages.success(request, 'School event removed from the calendar.')
     return redirect('manage_events')
@@ -323,12 +324,12 @@ def student_signup(request):
             user.profile_pic = profile_image
             user.save(update_fields=['profile_pic'])
 
-    return redirect('application_confirmation', application_id=application.id)
+    return redirect('application_confirmation', application_id=application.slug)
 
 
 def application_confirmation(request, application_id):
     try:
-        application = StudentApplication.objects.select_related('student__user', 'student__current_class', 'student__academic_year').get(id=application_id)
+        application = StudentApplication.objects.select_related('student__user', 'student__current_class', 'student__academic_year').get(**record_lookup(application_id))
     except StudentApplication.DoesNotExist:
         messages.error(request, 'Application not found.')
         return redirect('home')
@@ -503,7 +504,7 @@ def fee_records(request):
 def record_payment(request, student_id):
     student = get_object_or_404(
         Student.objects.select_related('user', 'current_class'),
-        id=student_id,
+        **record_lookup(student_id),
     )
     
     if request.method == 'POST':

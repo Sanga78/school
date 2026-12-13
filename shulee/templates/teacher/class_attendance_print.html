@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ class_obj.name }} weekly attendance</title>
+    <style>body{font:14px Arial,sans-serif;margin:24px;color:#222}table{width:100%;border-collapse:collapse}th,td{border:1px solid #888;padding:6px;text-align:left}.small{font-size:12px}@media print{button{display:none}}</style>
+</head>
+<body>
+    <h1>AIC Laboret Girls &mdash; {{ class_obj.name }} attendance</h1>
+    <p>{{ week_start|date:"d M Y" }} &ndash; {{ week_end|date:"d M Y" }} &middot; {{ year.name }}</p>
+    <p>Class teacher: {{ teacher_name }} &middot; Printed: {{ printed_at|date:"d M Y, H:i" }}</p>
+    {% include 'teacher/_attendance_table.html' %}
+    <button type="button" onclick="window.print()">Print</button>
+</body>
+</html>

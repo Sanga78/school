@@ -60,13 +60,13 @@
                             <td>{{ teacher.qualification|default:"-" }}</td>
                             <td>{{ teacher.date_of_joining|date:"Y-m-d" }}</td>
                             <td>
-                                <a href="{% url 'teacher_subjects' teacher.id %}" class="btn btn-sm btn-outline-secondary">
+                                <a href="{% url 'teacher_subjects' teacher.slug %}" class="btn btn-sm btn-outline-secondary">
                                     <i class="fas fa-book me-1"></i> Manage subjects
                                 </a>
                             </td>
                             <td class="text-end">
-                                <a href="{% url 'edit_teacher' teacher.id %}" class="btn btn-sm btn-outline-primary" aria-label="Edit {{ teacher.user.username }}"><i class="fas fa-edit"></i></a>
-                                <form method="post" action="{% url 'delete_teacher' teacher.id %}" class="d-inline" onsubmit="return confirm('Permanently delete this teacher account?');">
+                                <a href="{% url 'edit_teacher' teacher.slug %}" class="btn btn-sm btn-outline-primary" aria-label="Edit {{ teacher.user.username }}"><i class="fas fa-edit"></i></a>
+                                <form method="post" action="{% url 'delete_teacher' teacher.slug %}" class="d-inline" onsubmit="return confirm('Permanently delete this teacher account?');">
                                     {% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Delete {{ teacher.user.username }}"><i class="fas fa-trash-alt"></i></button>
                                 </form>
                             </td>

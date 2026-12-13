@@ -1,0 +1,40 @@
+{% extends 'teacher/base.html' %}
+{% block title %}{{ class_obj.name }} events{% endblock %}
+{% block content %}
+<h1 class="h2 mb-4">{{ class_obj.name }} events</h1>
+<div class="row g-4">
+    <div class="col-lg-5">
+        <section class="card"><div class="card-body">
+            <h2 class="h5">Send an event</h2>
+            <form method="post">
+                {% csrf_token %}
+                {{ form.non_field_errors }}
+                {% for field in form %}
+                <div class="mb-3">
+                    <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+                    {% for error in field.errors %}<div class="text-danger">{{ error }}</div>{% endfor %}
+                </div>
+                {% endfor %}
+                <button class="btn btn-primary" type="submit">Send event</button>
+            </form>
+        </div></section>
+    </div>
+    <div class="col-lg-7">
+        <section class="card"><div class="card-body">
+            <h2 class="h5">Class events</h2>
+            {% for event in events %}
+            <article class="border-bottom py-3">
+                <h3 class="h6">{{ event.title }}</h3>
+                <p class="mb-1">{{ event.starts_at|date:"d M Y, H:i" }}{% if event.location %} &middot; {{ event.location }}{% endif %}</p>
+                <p>{{ event.description|linebreaksbr }}</p>
+                <form method="post" action="{% url 'class_teacher_delete_event' class_obj.slug event.slug %}">
+                    {% csrf_token %}<button class="btn btn-sm btn-outline-danger" type="submit">Delete event</button>
+                </form>
+            </article>
+            {% empty %}<p class="text-muted mb-0">No class events have been added.</p>{% endfor %}
+        </div></section>
+    </div>
+</div>
+{% endblock %}

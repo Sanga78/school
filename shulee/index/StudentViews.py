@@ -202,7 +202,7 @@ def student_feedback_save(request):
         feedback = Feedback.objects.create(user=request.user, message=message[:5000])
         notify(admins(), 'New feedback from a student',
                f'{request.user.get_full_name() or request.user.username} sent a message to the administration.',
-               sender=request.user, link=reverse('respond_feedback', args=[feedback.pk]))
+               sender=request.user, link=reverse('respond_feedback', args=[feedback.slug]))
         messages.success(request, 'Your message was sent to the administration.')
     return redirect('student_feedback')
 

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Teacher portal{% endblock %} | AIC Laboret Girls</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { background: #faf9f7; color: #23332a; }
+        .portal-header { background: #6b0f1a; }
+        .portal-header .nav-link { color: #fff; }
+        .portal-nav { background: #1a4731; }
+        .portal-nav a { color: #fff; text-decoration: none; }
+        .portal-nav a:hover, .portal-nav a:focus { color: #f0d080; }
+        .portal-main { max-width: 1500px; margin: auto; }
+        .portal-main h1, .portal-main h2, .portal-main h3 { color: #1a4731; }
+        .portal-main .card { border: 1px solid #e2eee7; border-radius: 12px; box-shadow: 0 4px 18px rgba(26,71,49,.07); }
+        .portal-main .btn-primary { background: #6b0f1a; border-color: #6b0f1a; }
+        .portal-main .btn-primary:hover { background: #8b1a28; border-color: #8b1a28; }
+        {% block extra_css %}{% endblock %}
+    </style>
+</head>
+<body>
+    <header class="portal-header text-white">
+        <div class="container-fluid px-3 px-md-4 py-3 d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <a class="text-white text-decoration-none fw-bold" href="{% url 'teacher_dashboard' %}">AIC Laboret Girls &middot; Teacher portal</a>
+            <div class="d-flex align-items-center gap-3">
+                {% include 'notifications/_bell.html' %}
+                <span>{{ request.user.get_full_name|default:request.user.username }}</span>
+                <a class="text-white" href="{% url 'logout' %}">Logout</a>
+            </div>
+        </div>
+    </header>
+    <nav class="portal-nav" aria-label="Teacher navigation">
+        <div class="container-fluid px-3 px-md-4 py-2 d-flex flex-wrap gap-3">
+            <a href="{% url 'teacher_dashboard' %}">Dashboard</a>
+            <a href="{% url 'class_teacher_dashboard' %}">My classes</a>
+            <a href="{% url 'staff_apply_leave' %}">Leave</a>
+            <a href="{% url 'staff_feedback' %}">Contact administration</a>
+            <a href="{% url 'staff_profile' %}">Profile</a>
+            <a href="{% url 'events' %}">School calendar</a>
+            <a href="{% url 'home' %}">School website</a>
+        </div>
+    </nav>
+    <main class="portal-main container-fluid px-3 px-md-4 py-4">
+        {% include 'includes/messages.html' %}
+        {% block content %}{% endblock %}
+    </main>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
