@@ -6,28 +6,28 @@
 <style>
     .portal-login {
         --login-maroon: #6b0f1a;
-        --login-green: #1a4731;
-        --login-gold: #c9a84c;
+        --login-blue: #173e58;
+        --login-sky: #acd5ea;
         --login-text: #1a1a1a;
-        --login-muted: #6b7a70;
-        --login-border: #e2eee7;
+        --login-muted: #596f7d;
+        --login-border: #d7e8f2;
         min-height: 560px;
         padding: clamp(48px, 8vw, 92px) 24px;
         display: grid;
         place-items: center;
         background:
-            radial-gradient(ellipse at 8% 10%, rgba(201,168,76,.1), transparent 34%),
-            linear-gradient(135deg, #faf9f7, #f0faf4);
+            radial-gradient(ellipse at 8% 10%, rgba(126,185,216,.1), transparent 34%),
+            linear-gradient(135deg, #faf9f7, #eef7fc);
     }
     .portal-login__layout {
         position: relative;
         width: min(100%, 540px);
         margin: 0 auto;
         overflow: hidden;
-        border: 1px solid rgba(26,71,49,.1);
+        border: 1px solid rgba(23,62,88,.1);
         border-radius: 18px;
         background: #fff;
-        box-shadow: 0 20px 54px rgba(26,71,49,.12);
+        box-shadow: 0 20px 54px rgba(23,62,88,.12);
     }
     .portal-login__layout::before {
         content: "";
@@ -36,7 +36,7 @@
         right: 0;
         left: 0;
         height: 4px;
-        background: linear-gradient(90deg, var(--login-maroon), var(--login-gold), #2d6a4f);
+        background: linear-gradient(90deg, var(--login-maroon), var(--login-sky), #285f80);
     }
     .portal-login__form-panel {
         padding: clamp(32px, 7vw, 54px);
@@ -52,7 +52,7 @@
     }
     .portal-login__form-heading h2 {
         margin: 0 0 10px;
-        color: var(--login-green);
+        color: var(--login-blue);
         font: 700 clamp(30px, 5vw, 36px)/1.2 'Playfair Display', serif;
     }
     .portal-login__form-heading p {
@@ -91,8 +91,8 @@
     }
     .portal-login__input::placeholder { color: #9ba79f; }
     .portal-login__input:focus {
-        border-color: #2d6a4f;
-        box-shadow: 0 0 0 3px rgba(45,106,79,.12);
+        border-color: #285f80;
+        box-shadow: 0 0 0 3px rgba(40,95,128,.12);
     }
     .portal-login__password-toggle {
         position: absolute;
@@ -102,7 +102,7 @@
         padding: 6px;
         border: 0;
         background: transparent;
-        color: #6b7a70;
+        color: #596f7d;
         cursor: pointer;
     }
     .portal-login__password-toggle:hover { color: var(--login-maroon); }
@@ -128,7 +128,7 @@
     .portal-login__reset {
         display: block;
         margin: 18px 0 0;
-        color: var(--login-green);
+        color: var(--login-blue);
         font: 600 13px 'DM Sans', sans-serif;
         text-align: center;
         text-decoration: none;

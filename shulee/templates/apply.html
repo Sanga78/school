@@ -4,6 +4,26 @@
 
 {% block extra_head %}
 {% include 'partials/application_styles.html' %}
+<style>
+  :root {
+    --green-dark: #173e58;
+    --green-mid: #285f80;
+    --green-light: #4885a9;
+    --green-pale: #c3e1f1;
+    --green-ghost: #eef7fc;
+    --gold: #acd5ea;
+    --gold-light: #d3ebf8;
+    --text-mid: #334a5a;
+    --text-muted: #596f7d;
+    --border: #d7e8f2;
+    --border-focus: #285f80;
+    --shadow-sm: 0 2px 8px rgba(23,62,88,.08);
+    --shadow-md: 0 6px 24px rgba(23,62,88,.13);
+  }
+  .page-hero::after { background: radial-gradient(circle, rgba(126,185,216,.15) 0%, transparent 70%); }
+  .icon-gold { background: rgba(126,185,216,.12); }
+  .contact-row svg { color: #285f80; }
+</style>
 {% endblock %}
 
 {% block content %}
